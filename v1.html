@@ -1,0 +1,2657 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Paper Mob Online Pro</title>
+  <!-- Library ringan untuk export PDF vektor & QR Code -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --dark: #0f172a;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: #f8fafc; border-color: #cbd5e1; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-dark { background: var(--dark); color: #fff; border-color: var(--dark); }
+    .btn-sm { padding: 5px 10px; font-size: 0.82rem; border-radius: 7px; }
+    .btn-active { background: #dbeafe; border-color: var(--primary); color: var(--primary); }
+
+    /* Form Controls */
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+    .input, .select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+
+    /* Layout Helpers */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 768px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--dark);
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; }
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 700;
+    }
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 5px 10px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); display: inline-block; }
+    .dot.syncing { background: var(--warning); animation: pulse 0.9s infinite; }
+    .dot.error { background: var(--danger); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .container { max-width: 1440px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+
+    /* Alerts / Banner */
+    .alert {
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .alert-danger { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+    .alert-warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .alert-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+
+    /* Login View */
+    .login-wrap {
+      min-height: calc(100vh - 60px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-box {
+      width: 100%;
+      max-width: 430px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 12px 35px rgba(15, 23, 42, 0.1);
+      padding: 24px;
+    }
+    .login-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      margin: 16px 0;
+    }
+    .login-tab {
+      border: none;
+      background: transparent;
+      padding: 9px;
+      border-radius: 8px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .login-tab.active { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); }
+
+    /* Main Admin Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .nav-tab {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .nav-tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Formation Preview & Grid Viewport */
+    .viewport {
+      width: 100%;
+      max-height: 55vh;
+      min-height: 220px;
+      overflow: auto;
+      background: #e2e8f0;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 16px 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 14px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .mob-table-wrap { display: inline-block; background: #fff; padding: 8px; border-radius: 8px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14); }
+    .mob-grid-frame {
+      display: grid;
+      gap: 2px;
+      align-items: center;
+      justify-items: center;
+    }
+    .axis-hdr {
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    .axis-corner { background: transparent; }
+    .axis-col { width: 100%; height: 22px; background: #f1f5f9; border-radius: 3px; }
+    .axis-row { width: 28px; height: 100%; background: #f1f5f9; border-radius: 3px; }
+    .mob-cell {
+      border: 1px solid rgba(15, 23, 42, 0.18);
+      border-radius: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      user-select: none;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+    .mob-cell:hover { outline: 2px solid var(--primary); z-index: 3; }
+    .mob-cell.seat-highlight {
+      outline: 3px solid #f59e0b !important;
+      box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.45), inset 0 0 0 2px #0f172a;
+      z-index: 5;
+      animation: seatPulse 1.1s infinite;
+    }
+    @keyframes seatPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    /* Formation Chips */
+    .formation-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 0 6px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .chip {
+      padding: 6px 12px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .chip.active { background: var(--dark); color: #fff; border-color: var(--dark); }
+
+    /* Palette & Editor */
+    .palette-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .swatch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .swatch-btn.active { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16); }
+    .swatch-dot { width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(15, 23, 42, 0.28); flex-shrink: 0; }
+    .editor-no-scroll .mob-cell { touch-action: none; }
+
+    /* Saved Formation Cards */
+    .saved-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+    .saved-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .saved-thumb {
+      width: 100%;
+      height: 110px;
+      background: #f1f5f9;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 6px;
+    }
+
+    /* Color Editor Rows */
+    .color-row {
+      display: grid;
+      grid-template-columns: 44px 105px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+    @media (max-width: 520px) {
+      .color-row { grid-template-columns: 44px 92px 1fr auto; gap: 6px; }
+    }
+
+    /* Voucher Card Preview */
+    .voucher-card {
+      border: 2px solid #0f172a;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      max-width: 580px;
+      width: 100%;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+    }
+    .vc-head {
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .vc-coord-badge {
+      background: #f59e0b;
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 1.45rem;
+      padding: 4px 14px;
+      border-radius: 8px;
+      letter-spacing: 0.5px;
+    }
+    .vc-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .vc-info-grid { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
+    .vc-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; font-size: 0.85rem; }
+    .vc-meta strong { color: var(--dark); }
+    .vc-meta span { color: var(--muted); display: block; font-size: 0.72rem; text-transform: uppercase; font-weight: 700; }
+    .vc-qr-box {
+      width: 86px;
+      height: 86px;
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+    }
+    .vc-seq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+    .vc-seq-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 0.78rem;
+    }
+    .vc-seq-swatch { height: 34px; border-bottom: 1px solid rgba(15, 23, 42, 0.14); display: flex; align-items: center; justify-content: center; font-weight: 800; }
+    .vc-seq-label { padding: 4px 6px; }
+    .vc-minimap {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      justify-content: center;
+      overflow: auto;
+    }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 680px; }
+    table.data-table th, table.data-table td {
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    table.data-table th { background: #f8fafc; font-weight: 700; color: #334155; }
+    table.data-table tr.row-active { background: #eff6ff; }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+    }
+    .toast {
+      background: var(--dark);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    }
+    .toast.err { background: #991b1b; }
+    .toast.ok { background: #065f46; }
+
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+    .badge-green { background: #d1fae5; color: #065f46; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+
+    /* Print Area */
+    #print-area { display: none; }
+    @media print {
+      body { background: #fff !important; }
+      #app-root, .toast-wrap { display: none !important; }
+      #print-area {
+        display: block !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .print-page {
+        display: grid;
+        gap: 6mm;
+        page-break-after: always;
+        break-after: page;
+        width: 100%;
+        box-sizing: border-box;
+      }
+      .print-page:last-child { page-break-after: auto; break-after: auto; }
+      .print-page.per-1 { grid-template-columns: 1fr; }
+      .print-page.per-2 { grid-template-columns: 1fr; }
+      .print-page.per-4 { grid-template-columns: 1fr 1fr; }
+      .print-page .voucher-card {
+        max-width: none;
+        box-shadow: none;
+        border: 1.5px solid #0f172a;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .print-page.per-4 .vc-head { padding: 7px 10px; }
+      .print-page.per-4 .vc-coord-badge { font-size: 1rem; padding: 2px 8px; }
+      .print-page.per-4 .vc-body { padding: 8px 10px; gap: 6px; }
+      .print-page.per-4 .vc-qr-box { width: 58px; height: 58px; }
+      .print-page.per-4 .vc-seq-swatch { height: 22px; font-size: 0.65rem; }
+      .print-page.per-4 .vc-meta { font-size: 0.7rem; }
+    }
+  </style>
+  <style id="dynamic-print-style">@media print { @page { size: 210mm 297mm; margin: 8mm; } }</style>
+</head>
+<body>
+  <div id="app-root">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span id="top-title">Paper Mob Online Pro</span>
+        <span class="brand-badge">LIVE</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="sync-pill" id="sync-pill">
+          <span class="dot" id="sync-dot"></span>
+          <span id="sync-text">Menghubungkan...</span>
+        </div>
+        <div id="user-controls" class="hidden" style="display:flex;align-items:center;gap:8px;">
+          <span id="user-label" style="font-size:0.82rem;color:#cbd5e1;font-weight:600;"></span>
+          <button class="btn btn-sm" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.22);" onclick="logout()">Keluar</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Config Warning Banner -->
+    <div id="config-banner" class="hidden" style="max-width:1440px;margin:10px auto 0;padding:0 14px;">
+      <div class="alert alert-danger">
+        <div>
+          <strong>URL Web App Google Apps Script belum ditanam!</strong>
+          Buka file HTML ini dan ganti konstanta <code>GAS_WEBAPP_URL</code> dengan Deployment URL Anda agar sinkronisasi otomatis selalu online aktif.
+        </div>
+      </div>
+    </div>
+
+    <!-- LOGIN SCREEN -->
+    <section id="view-login" class="login-wrap">
+      <div class="login-box">
+        <div style="text-align:center;">
+          <h1 style="font-size:1.35rem;font-weight:800;">Paper Mob Online Pro</h1>
+          <p class="muted" style="margin-top:4px;">Selalu online • Sinkron otomatis 4 detik • Tanpa penyimpanan lokal</p>
+        </div>
+
+        <div class="login-tabs">
+          <button class="login-tab active" id="tab-login-participant" onclick="switchLoginTab('participant')">Login Peserta</button>
+          <button class="login-tab" id="tab-login-admin" onclick="switchLoginTab('admin')">Login Admin</button>
+        </div>
+
+        <!-- Participant Login Form -->
+        <form id="form-login-participant" onsubmit="handleParticipantLogin(event)" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="field">
+            <label>Kode Voucher / Koordinat / ID Peserta</label>
+            <input type="text" id="input-participant-code" class="input" placeholder="Contoh: PM-1A atau 1A atau P001" required autocomplete="off" />
+          </div>
+          <button type="submit" class="btn btn-primary" id="btn-login-participant" style="padding:11px;">Masuk & Lihat Posisi</button>
+          <p class="muted" style="text-align:center;">Format koordinat menggunakan <strong>angka sebagai baris</strong> dan <strong>alfabet sebagai kolom</strong> (contoh: 1A, 2C, 5J).</p>
+        </form>
+
+        <!-- Admin Login Form -->
+        <form id="form-login-admin" class="hidden" onsubmit="handleAdminLogin(event)" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="field">
+            <label>Username Admin</label>
+            <input type="text" id="input-admin-user" class="input" placeholder="admin" required autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>Password Admin</label>
+            <input type="password" id="input-admin-pass" class="input" placeholder="Masukkan password" required />
+          </div>
+          <button type="submit" class="btn btn-dark" id="btn-login-admin" style="padding:11px;">Masuk Panel Admin</button>
+          <p class="muted" style="text-align:center;">Password bawaan di sheet <code>ADMINS</code>: <code>admin</code> / <code>admin123</code>.</p>
+        </form>
+        <div id="login-error" class="alert alert-danger hidden" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- ADMIN VIEW -->
+    <main id="view-admin" class="container hidden">
+      <!-- PREVIEW (SELALU DITAMPILKAN) -->
+      <section class="card" id="admin-preview-panel">
+        <div class="card-header">
+          <div class="card-title">
+            <span>Preview Formasi</span>
+            <span class="badge badge-blue">Selalu Ditampilkan</span>
+            <span class="badge" id="preview-dim-badge">-</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <button class="btn btn-sm" onclick="stepFormation(-1)" title="Formasi sebelumnya">◀</button>
+            <select id="preview-formation-select" class="select" style="width:auto;max-width:210px;padding:5px 8px;" onchange="selectPreviewFormation(this.value)"></select>
+            <button class="btn btn-sm" onclick="stepFormation(1)" title="Formasi berikutnya">▶</button>
+            <button class="btn btn-sm" id="btn-slideshow" onclick="toggleSlideshow()">▶ Putar</button>
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.8rem;font-weight:600;color:var(--muted);cursor:pointer;">
+              <input type="checkbox" id="chk-preview-coords" checked onchange="togglePreviewCoords(this.checked)" />
+              Label
+            </label>
+            <div style="display:inline-flex;align-items:center;gap:4px;background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:2px 6px;">
+              <button class="btn btn-sm" style="border:none;padding:3px 7px;" onclick="adjustPreviewZoom(-0.15)">−</button>
+              <input type="range" id="preview-zoom-range" min="15" max="300" step="5" value="100" oninput="setPreviewZoom(this.value/100)" style="width:80px;" />
+              <span id="preview-zoom-label" style="font-size:0.78rem;font-weight:700;min-width:38px;text-align:center;">100%</span>
+              <button class="btn btn-sm" style="border:none;padding:3px 7px;" onclick="adjustPreviewZoom(0.15)">+</button>
+              <button class="btn btn-sm" style="border:none;padding:3px 7px;" onclick="fitPreviewZoom()">Fit</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daftar Formasi (Quick Switch) -->
+        <div class="formation-chips" id="preview-formation-chips"></div>
+
+        <!-- Scroll Horizontal & Vertikal Preview -->
+        <div class="viewport" id="preview-viewport">
+          <div id="preview-grid-container"></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:8px;font-size:0.78rem;color:var(--muted);">
+          <span id="preview-physical-info">Ukuran bentang: -</span>
+          <span>Klik salah satu kotak peserta untuk melihat pratinjau vouchernya</span>
+        </div>
+      </section>
+
+      <!-- Admin Navigation Tabs -->
+      <nav class="nav-tabs">
+        <button class="nav-tab active" id="atab-btn-prep" onclick="switchAdminTab('prep')">1. Persiapan</button>
+        <button class="nav-tab" id="atab-btn-design" onclick="switchAdminTab('design')">2. Desain & Formasi</button>
+        <button class="nav-tab" id="atab-btn-vouchers" onclick="switchAdminTab('vouchers')">Voucher, Cetak & PDF</button>
+      </nav>
+
+      <!-- TAB 1: PERSIAPAN -->
+      <section id="atab-prep" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="grid-2">
+          <!-- Kertas -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Pengaturan Kertas Asli</div>
+              <span class="badge badge-green">Auto-Sinkron</span>
+            </div>
+            <div class="field" style="margin-bottom:10px;">
+              <label>Nama Acara / Judul Aplikasi</label>
+              <input type="text" id="cfg-title" class="input" oninput="queueConfigSave()" />
+            </div>
+            <div class="grid-3">
+              <div class="field">
+                <label>Lebar Kertas</label>
+                <input type="number" id="cfg-paper-w" class="input" step="0.1" min="1" oninput="queueConfigSave()" />
+              </div>
+              <div class="field">
+                <label>Tinggi Kertas</label>
+                <input type="number" id="cfg-paper-h" class="input" step="0.1" min="1" oninput="queueConfigSave()" />
+              </div>
+              <div class="field">
+                <label>Satuan</label>
+                <select id="cfg-paper-unit" class="select" onchange="queueConfigSave()">
+                  <option value="cm">cm</option>
+                  <option value="mm">mm</option>
+                  <option value="m">m</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
+              <button class="btn btn-sm" onclick="applyPaperPreset(21,29.7,'cm')">A4 Portrait</button>
+              <button class="btn btn-sm" onclick="applyPaperPreset(29.7,21,'cm')">A4 Landscape</button>
+              <button class="btn btn-sm" onclick="applyPaperPreset(21.5,33,'cm')">F4 Portrait</button>
+              <button class="btn btn-sm" onclick="applyPaperPreset(33,21.5,'cm')">F4 Landscape</button>
+              <button class="btn btn-sm" onclick="applyPaperPreset(50,70,'cm')">Karton 50×70</button>
+            </div>
+            <p class="muted" style="margin-top:8px;">Preview formasi dan konversi gambar otomatis menyesuaikan proporsi ukuran kertas ini.</p>
+          </div>
+
+          <!-- Jumlah Peserta & Rasio -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Jumlah Peserta & Rasio</div>
+              <button class="btn btn-sm btn-primary" onclick="calculateFromRatio()">Hitung dari Rasio</button>
+            </div>
+            <div class="grid-3">
+              <div class="field">
+                <label>Jumlah Peserta</label>
+                <input type="number" id="cfg-participants" class="input" min="1" max="5000" oninput="onParticipantOrRatioInput()" />
+              </div>
+              <div class="field">
+                <label>Rasio Baris (Angka)</label>
+                <input type="number" id="cfg-ratio-r" class="input" step="0.1" min="0.1" oninput="onParticipantOrRatioInput()" />
+              </div>
+              <div class="field">
+                <label>Rasio Kolom (Alfabet)</label>
+                <input type="number" id="cfg-ratio-c" class="input" step="0.1" min="0.1" oninput="onParticipantOrRatioInput()" />
+              </div>
+            </div>
+            <div class="grid-2" style="margin-top:10px;">
+              <div class="field">
+                <label>Jumlah Baris (1, 2, 3...)</label>
+                <input type="number" id="cfg-rows" class="input" min="1" max="200" oninput="queueConfigSave()" />
+              </div>
+              <div class="field">
+                <label>Jumlah Kolom (A, B, C...)</label>
+                <input type="number" id="cfg-cols" class="input" min="1" max="200" oninput="queueConfigSave()" />
+              </div>
+            </div>
+            <div class="alert alert-info" style="margin-top:10px;" id="capacity-info">
+              Kapasitas kursi: -
+            </div>
+          </div>
+        </div>
+
+        <!-- Warna Kertas Custom -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Warna Kertas Custom</div>
+            <button class="btn btn-sm btn-primary" onclick="addCustomColor()">+ Tambah Warna</button>
+          </div>
+          <div id="colors-editor-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;"></div>
+          <p class="muted" style="margin-top:8px;">Setiap perubahan warna langsung terkirim ke sheet <code>COLORS</code> dan memperbarui Preview, Editor Pixel Art, konversi gambar, dan Voucher.</p>
+        </div>
+      </section>
+
+      <!-- TAB 2: DESAIN & FORMASI -->
+      <section id="atab-design" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <!-- Buat Formasi Baru / Upload Banyak Gambar -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Buat Formasi Baru (Manual)</div>
+              <button class="btn btn-sm btn-primary" onclick="startNewFormationDraft()">+ Kanvas Kosong Baru</button>
+            </div>
+            <p class="muted" style="margin-bottom:10px;">Gunakan Editor Manual (Pixel Art Grid) di bawah untuk menggambar formasi baru atau mengedit formasi yang sudah tersimpan.</p>
+            <div class="row">
+              <div class="field" style="flex:1;min-width:180px;">
+                <label>Nama Formasi yang Sedang Diedit</label>
+                <input type="text" id="editor-name" class="input" placeholder="Misal: Formasi 2 - Logo Acara" />
+              </div>
+              <button class="btn btn-success" id="btn-save-formation" onclick="saveCurrentEditorFormation(false)">Simpan Formasi</button>
+            </div>
+            <div id="editor-mode-info" class="muted" style="margin-top:8px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Upload Banyak Gambar</div>
+              <span class="badge badge-blue">Auto-Pixelate</span>
+            </div>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <div class="field">
+                <label>Warna Latar (untuk mode Contain)</label>
+                <select id="upload-bg-color" class="select"></select>
+              </div>
+              <div class="field">
+                <label>Mode Penyesuaian Gambar</label>
+                <select id="upload-fit-mode" class="select">
+                  <option value="contain">Contain (Utuh + latar)</option>
+                  <option value="cover">Cover (Penuh layar)</option>
+                </select>
+              </div>
+            </div>
+            <input type="file" id="multi-image-input" accept="image/*" multiple class="input" onchange="handleMultiImageUpload(event)" />
+            <p class="muted" id="upload-status" style="margin-top:8px;">Pilih beberapa gambar sekaligus. Warna otomatis disesuaikan ke palet warna kertas custom & proporsi kertas asli, lalu langsung tersimpan ke Spreadsheet.</p>
+          </div>
+        </div>
+
+        <!-- Editor Manual (Pixel Art Grid) -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Editor Manual (Pixel Art Grid)</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <button class="btn btn-sm btn-active" id="tool-pencil" onclick="setEditorTool('pencil')">Pensil</button>
+              <button class="btn btn-sm" id="tool-fill" onclick="setEditorTool('fill')">Isi Area</button>
+              <button class="btn btn-sm" id="tool-eyedropper" onclick="setEditorTool('eyedropper')">Ambil Warna</button>
+              <button class="btn btn-sm" onclick="editorUndo()">↶ Undo</button>
+              <button class="btn btn-sm" onclick="editorRedo()">↷ Redo</button>
+              <button class="btn btn-sm" onclick="editorFillAll()">Isi Semua</button>
+              <button class="btn btn-sm" id="btn-touch-mode" onclick="toggleEditorTouchMode()">Sentuh: Gambar</button>
+              <div style="display:inline-flex;align-items:center;gap:4px;background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:2px 6px;">
+                <button class="btn btn-sm" style="border:none;padding:3px 7px;" onclick="adjustEditorZoom(-0.15)">−</button>
+                <span id="editor-zoom-label" style="font-size:0.78rem;font-weight:700;min-width:36px;text-align:center;">100%</span>
+                <button class="btn btn-sm" style="border:none;padding:3px 7px;" onclick="adjustEditorZoom(0.15)">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="palette-bar" id="editor-palette" style="margin-bottom:10px;"></div>
+
+          <div class="viewport editor-no-scroll" id="editor-viewport">
+            <div id="editor-grid-container"></div>
+          </div>
+          <p class="muted" style="margin-top:8px;">Tips: Klik dan seret untuk mewarnai banyak sel sekaligus. Saat mengedit formasi tersimpan, setiap perubahan otomatis disinkronkan ke Spreadsheet.</p>
+        </div>
+
+        <!-- Formasi Tersimpan -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Formasi Tersimpan</div>
+            <span class="badge" id="saved-count-badge">0 Formasi</span>
+          </div>
+          <div class="saved-list" id="saved-formations-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: VOUCHER, CETAK & PDF -->
+      <section id="atab-vouchers" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <!-- Kontrol Pencarian, Cetak & PDF -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Cari Voucher, Cetak Langsung & Download PDF</div>
+          </div>
+          <div class="grid-4" style="align-items:end;">
+            <div class="field">
+              <label>Cari Voucher (Koordinat / ID / Nama / Kode)</label>
+              <input type="text" id="voucher-search-input" class="input" placeholder="Misal: 1A, P005, PM-2C..." oninput="onVoucherSearch()" />
+            </div>
+            <div class="field">
+              <label>Ukuran Kertas Cetak / PDF</label>
+              <select id="print-paper-size" class="select" onchange="onPrintPaperChange()">
+                <option value="A4">A4 (210 × 297 mm)</option>
+                <option value="F4">F4 / Folio (215 × 330 mm)</option>
+                <option value="CUSTOM">Custom (Manual mm)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Voucher per Halaman (Sekaligus)</label>
+              <select id="print-per-page" class="select" onchange="state.ui.printPerPage=parseInt(this.value,10)">
+                <option value="1">1 Voucher / halaman</option>
+                <option value="2">2 Voucher / halaman</option>
+                <option value="4">4 Voucher / halaman (2×2)</option>
+              </select>
+            </div>
+            <div class="field hidden" id="custom-paper-fields">
+              <label>Custom Lebar × Tinggi (mm)</label>
+              <div style="display:flex;gap:6px;">
+                <input type="number" id="print-custom-w" class="input" value="210" min="50" max="1000" onchange="state.ui.printCustomW=parseFloat(this.value)||210" />
+                <input type="number" id="print-custom-h" class="input" value="297" min="50" max="1000" onchange="state.ui.printCustomH=parseFloat(this.value)||297" />
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+            <button class="btn btn-dark" onclick="printVouchers('single')">🖨 Cetak Tunggal</button>
+            <button class="btn btn-dark" onclick="printVouchers('batch')">🖨 Cetak Sekaligus</button>
+            <button class="btn btn-primary" onclick="exportVouchersPDF('single')">⬇ PDF Tunggal</button>
+            <button class="btn btn-primary" id="btn-pdf-batch" onclick="exportVouchersPDF('batch')">⬇ PDF Sekaligus</button>
+          </div>
+          <p class="muted" id="pdf-progress-text" style="margin-top:8px;"></p>
+        </div>
+
+        <div class="grid-2" style="align-items:start;">
+          <!-- Pratinjau Voucher Tunggal -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Pratinjau Voucher Tunggal</div>
+              <span class="badge badge-amber" id="vc-selected-badge">-</span>
+            </div>
+            <div id="single-voucher-preview" style="display:flex;justify-content:center;"></div>
+          </div>
+
+          <!-- Daftar Voucher Peserta -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Daftar Voucher Peserta</div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="badge" id="voucher-count-badge">0</span>
+                <button class="btn btn-sm" onclick="regenerateAllVouchers()">Sinkron Ulang Grid</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Koordinat</th>
+                    <th>Kode Voucher</th>
+                    <th>ID Peserta</th>
+                    <th>Nama Peserta</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="vouchers-table-body"></tbody>
+              </table>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+              <button class="btn btn-sm" id="btn-vpage-prev" onclick="changeVoucherPage(-1)">◀ Sebelumnya</button>
+              <span class="muted" id="vpage-label">Hal 1 / 1</span>
+              <button class="btn btn-sm" id="btn-vpage-next" onclick="changeVoucherPage(1)">Berikutnya ▶</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- PARTICIPANT VIEW -->
+    <main id="view-participant" class="container hidden">
+      <div class="grid-2" style="align-items:start;">
+        <!-- Kartu Data Voucher Peserta -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">Data Voucher Anda</div>
+            <span class="badge badge-green">Live 4 detik</span>
+          </div>
+          <div id="participant-voucher-card" style="display:flex;justify-content:center;"></div>
+        </section>
+
+        <!-- Posisi di Dalam Formasi -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">Posisi di Dalam Formasi</div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <button class="btn btn-sm" onclick="adjustPartZoom(-0.15)">−</button>
+              <span id="part-zoom-label" style="font-size:0.78rem;font-weight:700;min-width:36px;text-align:center;">100%</span>
+              <button class="btn btn-sm" onclick="adjustPartZoom(0.15)">+</button>
+              <button class="btn btn-sm" onclick="fitParticipantZoom()">Fit</button>
+            </div>
+          </div>
+          <div class="formation-chips" id="participant-formation-chips"></div>
+          <div class="viewport" id="participant-viewport">
+            <div id="participant-grid-container"></div>
+          </div>
+          <p class="muted" id="participant-pos-info" style="margin-top:8px;"></p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Hidden Print Container -->
+  <div id="print-area"></div>
+
+  <!-- Toast Notifications -->
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <script>
+    // =========================================================================
+    // TANAM URL WEB APP GOOGLE APPS SCRIPT (DEPLOYMENT URL) LANGSUNG DI SINI
+    // Contoh: "https://script.google.com/macros/s/AKfycbx.../exec"
+    // =========================================================================
+    const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzs2N2y7fiIIzxCnIHoC0vCKz_7hC61qrtGNejWeVG2e3BGbO94W6C5mR_ScP2XGOmixQ/exec";
+    const POLL_INTERVAL_MS = 4000; // Pembaruan otomatis setiap 4 detik (selalu online, tanpa localStorage)
+
+    // =========================================================================
+    // STATE DALAM MEMORI RAM SAJA (TANPA PENYIMPANAN LOKAL)
+    // =========================================================================
+    const state = {
+      auth: {
+        role: null, // 'admin' | 'participant' | null
+        admin: null,
+        participantCode: null,
+        voucher: null
+      },
+      db: {
+        version: '',
+        config: {
+          app_title: 'Paper Mob Online Pro',
+          paper_width: 21,
+          paper_height: 29.7,
+          paper_unit: 'cm',
+          participants: 50,
+          ratio_row: 1,
+          ratio_col: 2,
+          rows: 5,
+          cols: 10,
+          updated_at: ''
+        },
+        colors: [],
+        formations: [],
+        matrix: {},
+        vouchers: []
+      },
+      ui: {
+        adminTab: 'prep',
+        activeFormationId: null,
+        previewZoom: 1,
+        previewShowCoords: true,
+        slideshowTimer: null,
+        selectedVoucherCoord: null,
+        voucherSearch: '',
+        voucherPage: 1,
+        voucherPageSize: 30,
+        printPaper: 'A4',
+        printCustomW: 210,
+        printCustomH: 297,
+        printPerPage: 1,
+        partFormationId: null,
+        partZoom: 1,
+        isFetching: false,
+        dirtyUntil: 0,
+        editor: {
+          formationId: null,
+          name: 'Formasi Baru',
+          rows: 5,
+          cols: 10,
+          grid: [],
+          tool: 'pencil',
+          activeColorId: 'C2',
+          zoom: 1,
+          undo: [],
+          redo: [],
+          isDrawing: false,
+          drawMode: true
+        }
+      }
+    };
+
+    let pollTimer = null;
+    let configDebounce = null;
+    let colorDebounce = null;
+    let editorSaveDebounce = null;
+
+    // =========================================================================
+    // UTILITAS
+    // =========================================================================
+    function isConfigured() {
+      return /^https:\/\/script\.google\.com\/macros\/s\//.test(GAS_WEBAPP_URL) &&
+             !GAS_WEBAPP_URL.includes('GANTI_DENGAN_DEPLOYMENT_ID_ANDA');
+    }
+
+    function escHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function colToAlpha(n) {
+      let s = '';
+      let num = Number(n);
+      while (num > 0) {
+        const rem = (num - 1) % 26;
+        s = String.fromCharCode(65 + rem) + s;
+        num = Math.floor((num - 1) / 26);
+      }
+      return s;
+    }
+
+    function parseHexRgb(hex) {
+      let h = String(hex || '#FFFFFF').replace('#', '').trim();
+      if (h.length === 3) h = h.split('').map(x => x + x).join('');
+      const num = parseInt(h, 16);
+      if (isNaN(num)) return [255, 255, 255];
+      return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    }
+
+    function normalizeHex(hex) {
+      let h = String(hex || '#FFFFFF').trim();
+      if (!h.startsWith('#')) h = '#' + h;
+      if (/^#[0-9a-fA-F]{3}$/.test(h)) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
+      return /^#[0-9a-fA-F]{6}$/.test(h) ? h.toUpperCase() : '#FFFFFF';
+    }
+
+    function getContrastColor(hex) {
+      const [r, g, b] = parseHexRgb(hex);
+      const yiq = (r * 299 + g * 587 + b * 114) / 1000;
+      return yiq >= 145 ? '#0f172a' : '#ffffff';
+    }
+
+    function getColorObj(idOrHex) {
+      const list = state.db.colors;
+      const found = list.find(c => c.color_id === idOrHex);
+      if (found) return found;
+      if (/^#[0-9a-fA-F]{3,6}$/.test(String(idOrHex || ''))) {
+        const hx = normalizeHex(idOrHex);
+        return { color_id: hx, name: hx, hex: hx };
+      }
+      return list[0] || { color_id: 'C1', name: 'Putih', hex: '#FFFFFF' };
+    }
+
+    function getDefaultColorId() {
+      return (state.db.colors[0] && state.db.colors[0].color_id) || 'C1';
+    }
+
+    function normalizeGrid(rawGrid, rows, cols) {
+      const def = getDefaultColorId();
+      const out = [];
+      for (let r = 0; r < rows; r++) {
+        const srcRow = (rawGrid && rawGrid[r]) || [];
+        const line = [];
+        for (let c = 0; c < cols; c++) {
+          line.push(srcRow[c] || def);
+        }
+        out.push(line);
+      }
+      return out;
+    }
+
+    function computeOptimalGrid(participants, ratioR, ratioC) {
+      const N = Math.max(1, Math.round(participants || 1));
+      const rR = Math.max(0.1, Number(ratioR) || 1);
+      const rC = Math.max(0.1, Number(ratioC) || 1);
+      const target = rR / rC;
+      const idealR = Math.sqrt(N * target);
+      const idealC = Math.sqrt(N / target);
+      let best = { rows: Math.max(1, Math.ceil(idealR)), cols: Math.max(1, Math.ceil(idealC)), score: Infinity };
+
+      const rMin = Math.max(1, Math.floor(idealR) - 3);
+      const rMax = Math.min(200, Math.ceil(idealR) + 4);
+      for (let r = rMin; r <= rMax; r++) {
+        const c = Math.max(1, Math.ceil(N / r));
+        if (c > 200) continue;
+        const waste = r * c - N;
+        const ratioErr = Math.abs((r / c) - target) / target;
+        const score = ratioErr * 10 + (waste / N);
+        if (score < best.score) best = { rows: r, cols: c, score };
+      }
+      return { rows: best.rows, cols: best.cols };
+    }
+
+    function formatPhysicalSpan(cols, rows) {
+      const cfg = state.db.config;
+      let w = cols * (Number(cfg.paper_width) || 21);
+      let h = rows * (Number(cfg.paper_height) || 29.7);
+      let unit = cfg.paper_unit || 'cm';
+      if (unit === 'cm' && (w >= 100 || h >= 100)) { w /= 100; h /= 100; unit = 'm'; }
+      else if (unit === 'mm' && (w >= 1000 || h >= 1000)) { w /= 1000; h /= 1000; unit = 'm'; }
+      return `${w.toFixed(2)} ${unit} × ${h.toFixed(2)} ${unit}`;
+    }
+
+    function getCellPixelSize(baseWidth, zoom) {
+      const pw = Math.max(0.1, Number(state.db.config.paper_width) || 21);
+      const ph = Math.max(0.1, Number(state.db.config.paper_height) || 29.7);
+      const w = Math.max(8, Math.round(baseWidth * zoom));
+      const h = Math.max(8, Math.round(w * (ph / pw)));
+      return { w, h };
+    }
+
+    function getPaperSizeMM() {
+      if (state.ui.printPaper === 'A4') return { w: 210, h: 297, label: 'A4' };
+      if (state.ui.printPaper === 'F4') return { w: 215, h: 330, label: 'F4' };
+      return {
+        w: Math.max(50, Math.min(1000, Number(state.ui.printCustomW) || 210)),
+        h: Math.max(50, Math.min(1000, Number(state.ui.printCustomH) || 297)),
+        label: 'Custom'
+      };
+    }
+
+    function setSyncStatus(mode, text) {
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-text');
+      dot.className = 'dot' + (mode === 'syncing' ? ' syncing' : mode === 'error' ? ' error' : '');
+      label.textContent = text;
+    }
+
+    function toast(msg, type = '') {
+      const wrap = document.getElementById('toast-wrap');
+      const el = document.createElement('div');
+      el.className = 'toast ' + type;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3400);
+    }
+
+    // =========================================================================
+    // KOMUNIKASI GOOGLE APPS SCRIPT (SELALU ONLINE, NO CACHE, NO PREFLIGHT)
+    // =========================================================================
+    async function apiGet(params) {
+      if (!isConfigured()) throw new Error('GAS_WEBAPP_URL belum diatur.');
+      const qs = new URLSearchParams({ ...params, _t: Date.now() }).toString();
+      const res = await fetch(`${GAS_WEBAPP_URL}?${qs}`, {
+        method: 'GET',
+        redirect: 'follow',
+        cache: 'no-store'
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    }
+
+    async function apiPost(action, payload = {}) {
+      if (!isConfigured()) throw new Error('GAS_WEBAPP_URL belum diatur.');
+      setSyncStatus('syncing', 'Mengirim ke Sheets...');
+      const res = await fetch(GAS_WEBAPP_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, ...payload })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Gagal menyimpan ke Spreadsheet.');
+      return data;
+    }
+
+    async function pullFromServer(force = false) {
+      if (!isConfigured()) {
+        setSyncStatus('error', 'URL belum diatur');
+        return;
+      }
+      if (state.ui.isFetching) return;
+      state.ui.isFetching = true;
+      try {
+        if (state.auth.role === 'participant' && state.auth.participantCode) {
+          const data = await apiGet({ action: 'getParticipantState', code: state.auth.participantCode });
+          if (!data.ok) {
+            setSyncStatus('error', 'Voucher tidak aktif');
+            toast(data.error || 'Sesi voucher berubah.', 'err');
+            return;
+          }
+          if (force || data.version !== state.db.version) {
+            state.db.version = data.version;
+            state.db.config = data.config;
+            state.db.colors = data.colors;
+            state.db.formations = data.formations;
+            state.db.matrix = data.matrix;
+            state.auth.voucher = data.voucher;
+            document.getElementById('top-title').textContent = state.db.config.app_title || 'Paper Mob Online Pro';
+            renderParticipantView();
+          }
+          setSyncStatus('ok', 'Live • 4s (' + formatClock() + ')');
+        } else if (state.auth.role === 'admin') {
+          const data = await apiGet({ action: 'getAll' });
+          if (!data.ok) throw new Error(data.error || 'Gagal menarik data');
+          if (force || data.version !== state.db.version) {
+            const isEditingField = Date.now() < state.ui.dirtyUntil;
+            state.db.version = data.version;
+            state.db.config = data.config;
+            state.db.colors = data.colors;
+            state.db.formations = data.formations;
+            state.db.matrix = data.matrix;
+            state.db.vouchers = data.vouchers || [];
+            syncSelectionsAfterPull();
+            document.getElementById('top-title').textContent = state.db.config.app_title || 'Paper Mob Online Pro';
+            renderAdminAll(!isEditingField);
+          }
+          setSyncStatus('ok', 'Live • 4s (' + formatClock() + ')');
+        } else {
+          // Layar login: cukup cek koneksi online
+          const ping = await apiGet({ action: 'ping' });
+          if (ping.ok) setSyncStatus('ok', 'Online • Siap Login');
+        }
+      } catch (err) {
+        setSyncStatus('error', 'Koneksi terganggu');
+      } finally {
+        state.ui.isFetching = false;
+      }
+    }
+
+    function formatClock() {
+      const d = new Date();
+      return d.toLocaleTimeString('id-ID', { hour12: false });
+    }
+
+    function startPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pullFromServer(true);
+      pollTimer = setInterval(() => pullFromServer(false), POLL_INTERVAL_MS);
+    }
+
+    function syncSelectionsAfterPull() {
+      const frms = state.db.formations;
+      if (frms.length && !frms.some(f => f.formation_id === state.ui.activeFormationId)) {
+        state.ui.activeFormationId = frms[0].formation_id;
+      }
+      if (!state.ui.selectedVoucherCoord && state.db.vouchers.length) {
+        state.ui.selectedVoucherCoord = state.db.vouchers[0].coord;
+      }
+      if (state.ui.selectedVoucherCoord && !state.db.vouchers.some(v => v.coord === state.ui.selectedVoucherCoord)) {
+        state.ui.selectedVoucherCoord = state.db.vouchers[0] ? state.db.vouchers[0].coord : null;
+      }
+      if (!state.ui.editor.grid.length && frms.length) {
+        loadFormationIntoEditor(frms[0].formation_id, false);
+      } else if (state.ui.editor.formationId && !state.ui.editor.isDrawing && Date.now() >= state.ui.dirtyUntil) {
+        const exists = frms.some(f => f.formation_id === state.ui.editor.formationId);
+        if (exists) loadFormationIntoEditor(state.ui.editor.formationId, false);
+      }
+      if (!state.db.colors.some(c => c.color_id === state.ui.editor.activeColorId)) {
+        state.ui.editor.activeColorId = (state.db.colors[1] || state.db.colors[0] || { color_id: 'C1' }).color_id;
+      }
+    }
+
+    // =========================================================================
+    // LOGIN & LOGOUT
+    // =========================================================================
+    function switchLoginTab(mode) {
+      const isPart = mode === 'participant';
+      document.getElementById('tab-login-participant').classList.toggle('active', isPart);
+      document.getElementById('tab-login-admin').classList.toggle('active', !isPart);
+      document.getElementById('form-login-participant').classList.toggle('hidden', !isPart);
+      document.getElementById('form-login-admin').classList.toggle('hidden', isPart);
+      document.getElementById('login-error').classList.add('hidden');
+    }
+
+    function showLoginError(msg) {
+      const el = document.getElementById('login-error');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    async function handleParticipantLogin(e) {
+      e.preventDefault();
+      const code = document.getElementById('input-participant-code').value.trim();
+      const btn = document.getElementById('btn-login-participant');
+      document.getElementById('login-error').classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa voucher...';
+      try {
+        const res = await apiPost('loginParticipant', { code });
+        state.auth = { role: 'participant', admin: null, participantCode: res.voucher.voucher_code, voucher: res.voucher };
+        document.getElementById('view-login').classList.add('hidden');
+        document.getElementById('view-admin').classList.add('hidden');
+        document.getElementById('view-participant').classList.remove('hidden');
+        document.getElementById('user-controls').classList.remove('hidden');
+        document.getElementById('user-label').textContent = `Peserta • ${res.voucher.coord}`;
+        await pullFromServer(true);
+        fitParticipantZoom();
+      } catch (err) {
+        showLoginError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk & Lihat Posisi';
+      }
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('input-admin-user').value.trim();
+      const password = document.getElementById('input-admin-pass').value;
+      const btn = document.getElementById('btn-login-admin');
+      document.getElementById('login-error').classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi...';
+      try {
+        const res = await apiPost('loginAdmin', { username, password });
+        state.auth = { role: 'admin', admin: res.admin, participantCode: null, voucher: null };
+        document.getElementById('view-login').classList.add('hidden');
+        document.getElementById('view-participant').classList.add('hidden');
+        document.getElementById('view-admin').classList.remove('hidden');
+        document.getElementById('user-controls').classList.remove('hidden');
+        document.getElementById('user-label').textContent = `Admin • ${res.admin.display_name}`;
+        await pullFromServer(true);
+        fitPreviewZoom();
+      } catch (err) {
+        showLoginError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk Panel Admin';
+      }
+    }
+
+    function logout() {
+      stopSlideshow();
+      state.auth = { role: null, admin: null, participantCode: null, voucher: null };
+      state.db.version = '';
+      document.getElementById('view-admin').classList.add('hidden');
+      document.getElementById('view-participant').classList.add('hidden');
+      document.getElementById('user-controls').classList.add('hidden');
+      document.getElementById('view-login').classList.remove('hidden');
+      document.getElementById('input-admin-pass').value = '';
+      toast('Anda telah keluar.');
+    }
+
+    // =========================================================================
+    // NAVIGASI TAB ADMIN
+    // =========================================================================
+    function switchAdminTab(tab) {
+      state.ui.adminTab = tab;
+      ['prep', 'design', 'vouchers'].forEach(t => {
+        document.getElementById('atab-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('atab-btn-' + t).classList.toggle('active', t === tab);
+      });
+      if (tab === 'design') {
+        if (!state.ui.editor.grid.length) startNewFormationDraft(true);
+        renderEditorAll();
+      } else if (tab === 'vouchers') {
+        renderVouchersSection();
+      }
+    }
+
+    // =========================================================================
+    // RENDER ADMIN KESELURUHAN
+    // =========================================================================
+    function renderAdminAll(updateInputs = true) {
+      renderPreviewPanel();
+      if (updateInputs) renderPrepInputs();
+      renderColorsEditor(updateInputs);
+      renderUploadBgSelect();
+      renderSavedFormations();
+      if (state.ui.adminTab === 'design') renderEditorAll();
+      if (state.ui.adminTab === 'vouchers') renderVouchersSection();
+    }
+
+    // =========================================================================
+    // PREVIEW (SELALU DITAMPILKAN)
+    // =========================================================================
+    function renderPreviewPanel() {
+      const cfg = state.db.config;
+      const frms = state.db.formations;
+      const sel = document.getElementById('preview-formation-select');
+      const chips = document.getElementById('preview-formation-chips');
+
+      sel.innerHTML = frms.length
+        ? frms.map((f, i) => `<option value="${escHtml(f.formation_id)}" ${f.formation_id === state.ui.activeFormationId ? 'selected' : ''}>${i + 1}. ${escHtml(f.name)}</option>`).join('')
+        : `<option value="">Belum ada formasi</option>`;
+
+      chips.innerHTML = frms.map((f, i) =>
+        `<button class="chip ${f.formation_id === state.ui.activeFormationId ? 'active' : ''}" onclick="selectPreviewFormation('${escHtml(f.formation_id)}')">${i + 1}. ${escHtml(f.name)}</button>`
+      ).join('') || `<span class="muted">Tambahkan formasi di tab "2. Desain & Formasi".</span>`;
+
+      document.getElementById('preview-dim-badge').textContent = `${cfg.rows} Baris × ${cfg.cols} Kolom`;
+      document.getElementById('preview-physical-info').textContent =
+        `Ukuran kertas: ${cfg.paper_width}×${cfg.paper_height} ${cfg.paper_unit} • Bentang formasi: ${formatPhysicalSpan(cfg.cols, cfg.rows)}`;
+      document.getElementById('preview-zoom-label').textContent = Math.round(state.ui.previewZoom * 100) + '%';
+      document.getElementById('preview-zoom-range').value = Math.round(state.ui.previewZoom * 100);
+
+      const grid = normalizeGrid(state.db.matrix[state.ui.activeFormationId], cfg.rows, cfg.cols);
+      const { w, h } = getCellPixelSize(38, state.ui.previewZoom);
+      const showCoords = state.ui.previewShowCoords && w >= 22;
+
+      const wrap = document.getElementById('preview-grid-container');
+      let html = `<div class="mob-table-wrap"><div class="mob-grid-frame" style="grid-template-columns: 28px repeat(${cfg.cols}, ${w}px); grid-template-rows: 22px repeat(${cfg.rows}, ${h}px);">`;
+      html += `<div class="axis-hdr axis-corner"></div>`;
+      for (let c = 1; c <= cfg.cols; c++) {
+        html += `<div class="axis-hdr axis-col">${colToAlpha(c)}</div>`;
+      }
+      for (let r = 0; r < cfg.rows; r++) {
+        html += `<div class="axis-hdr axis-row">${r + 1}</div>`;
+        for (let c = 0; c < cfg.cols; c++) {
+          const coord = (r + 1) + colToAlpha(c + 1);
+          const colObj = getColorObj(grid[r][c]);
+          const fg = getContrastColor(colObj.hex);
+          const isSel = state.ui.selectedVoucherCoord === coord;
+          const fs = Math.max(8, Math.min(12, Math.floor(w * 0.3)));
+          html += `<div class="mob-cell ${isSel ? 'seat-highlight' : ''}" style="width:${w}px;height:${h}px;background:${colObj.hex};color:${fg};font-size:${fs}px;" title="${coord} • ${escHtml(colObj.name)} (${colObj.hex})" onclick="pickVoucherFromPreview('${coord}')">${showCoords ? coord : ''}</div>`;
+        }
+      }
+      html += `</div></div>`;
+      wrap.innerHTML = html;
+    }
+
+    function selectPreviewFormation(fid) {
+      state.ui.activeFormationId = fid;
+      renderPreviewPanel();
+    }
+
+    function stepFormation(delta) {
+      const frms = state.db.formations;
+      if (!frms.length) return;
+      let idx = frms.findIndex(f => f.formation_id === state.ui.activeFormationId);
+      idx = (idx + delta + frms.length) % frms.length;
+      state.ui.activeFormationId = frms[idx].formation_id;
+      renderPreviewPanel();
+    }
+
+    function toggleSlideshow() {
+      const btn = document.getElementById('btn-slideshow');
+      if (state.ui.slideshowTimer) {
+        stopSlideshow();
+      } else {
+        if (state.db.formations.length < 2) {
+          toast('Butuh minimal 2 formasi untuk slideshow.');
+          return;
+        }
+        state.ui.slideshowTimer = setInterval(() => stepFormation(1), 2200);
+        btn.textContent = '⏸ Stop';
+        btn.classList.add('btn-active');
+      }
+    }
+
+    function stopSlideshow() {
+      if (state.ui.slideshowTimer) {
+        clearInterval(state.ui.slideshowTimer);
+        state.ui.slideshowTimer = null;
+      }
+      const btn = document.getElementById('btn-slideshow');
+      if (btn) {
+        btn.textContent = '▶ Putar';
+        btn.classList.remove('btn-active');
+      }
+    }
+
+    function togglePreviewCoords(val) {
+      state.ui.previewShowCoords = val;
+      renderPreviewPanel();
+    }
+
+    function setPreviewZoom(z) {
+      state.ui.previewZoom = Math.max(0.15, Math.min(3, z));
+      renderPreviewPanel();
+    }
+
+    function adjustPreviewZoom(delta) {
+      setPreviewZoom(state.ui.previewZoom + delta);
+    }
+
+    function fitPreviewZoom() {
+      const vp = document.getElementById('preview-viewport');
+      const cfg = state.db.config;
+      const availW = Math.max(200, vp.clientWidth - 76);
+      const targetCellW = availW / Math.max(1, cfg.cols) - 2;
+      setPreviewZoom(Math.max(0.2, Math.min(2, targetCellW / 38)));
+    }
+
+    function pickVoucherFromPreview(coord) {
+      state.ui.selectedVoucherCoord = coord;
+      switchAdminTab('vouchers');
+      renderPreviewPanel();
+      toast(`Voucher ${coord} dipilih.`);
+    }
+
+    // =========================================================================
+    // TAB 1: PERSIAPAN
+    // =========================================================================
+    function renderPrepInputs() {
+      const cfg = state.db.config;
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) el.value = val;
+      };
+      setVal('cfg-title', cfg.app_title);
+      setVal('cfg-paper-w', cfg.paper_width);
+      setVal('cfg-paper-h', cfg.paper_height);
+      setVal('cfg-paper-unit', cfg.paper_unit);
+      setVal('cfg-participants', cfg.participants);
+      setVal('cfg-ratio-r', cfg.ratio_row);
+      setVal('cfg-ratio-c', cfg.ratio_col);
+      setVal('cfg-rows', cfg.rows);
+      setVal('cfg-cols', cfg.cols);
+      updateCapacityBadge();
+    }
+
+    function updateCapacityBadge() {
+      const rows = parseInt(document.getElementById('cfg-rows').value, 10) || state.db.config.rows;
+      const cols = parseInt(document.getElementById('cfg-cols').value, 10) || state.db.config.cols;
+      const participants = parseInt(document.getElementById('cfg-participants').value, 10) || state.db.config.participants;
+      const total = rows * cols;
+      const diff = total - participants;
+      const el = document.getElementById('capacity-info');
+      el.className = 'alert ' + (diff < 0 ? 'alert-warn' : 'alert-info');
+      el.textContent = `Total kotak grid: ${total} (${rows}×${cols}) • Peserta: ${participants} • ` +
+        (diff >= 0 ? `Sisa / Cadangan: ${diff} kursi` : `Kurang ${Math.abs(diff)} kursi dari jumlah peserta!`);
+    }
+
+    function applyPaperPreset(w, h, unit) {
+      document.getElementById('cfg-paper-w').value = w;
+      document.getElementById('cfg-paper-h').value = h;
+      document.getElementById('cfg-paper-unit').value = unit;
+      queueConfigSave();
+    }
+
+    function onParticipantOrRatioInput() {
+      const p = parseInt(document.getElementById('cfg-participants').value, 10) || 1;
+      const rR = parseFloat(document.getElementById('cfg-ratio-r').value) || 1;
+      const rC = parseFloat(document.getElementById('cfg-ratio-c').value) || 1;
+      const opt = computeOptimalGrid(p, rR, rC);
+      document.getElementById('cfg-rows').value = opt.rows;
+      document.getElementById('cfg-cols').value = opt.cols;
+      updateCapacityBadge();
+      queueConfigSave();
+    }
+
+    function calculateFromRatio() {
+      onParticipantOrRatioInput();
+      toast('Baris & kolom dihitung otomatis dari rasio!');
+    }
+
+    function queueConfigSave() {
+      state.ui.dirtyUntil = Date.now() + 2500;
+      const next = {
+        app_title: document.getElementById('cfg-title').value.trim() || 'Paper Mob Online Pro',
+        paper_width: parseFloat(document.getElementById('cfg-paper-w').value) || 21,
+        paper_height: parseFloat(document.getElementById('cfg-paper-h').value) || 29.7,
+        paper_unit: document.getElementById('cfg-paper-unit').value || 'cm',
+        participants: Math.max(1, parseInt(document.getElementById('cfg-participants').value, 10) || 1),
+        ratio_row: Math.max(0.1, parseFloat(document.getElementById('cfg-ratio-r').value) || 1),
+        ratio_col: Math.max(0.1, parseFloat(document.getElementById('cfg-ratio-c').value) || 1),
+        rows: Math.max(1, Math.min(200, parseInt(document.getElementById('cfg-rows').value, 10) || 1)),
+        cols: Math.max(1, Math.min(200, parseInt(document.getElementById('cfg-cols').value, 10) || 1))
+      };
+      if (next.rows * next.cols > 2500) {
+        toast('Peringatan: Grid > 2.500 sel dapat memperlambat cetak & PDF.', 'err');
+      }
+      state.db.config = { ...state.db.config, ...next };
+      document.getElementById('top-title').textContent = next.app_title;
+      updateCapacityBadge();
+      renderPreviewPanel();
+
+      clearTimeout(configDebounce);
+      configDebounce = setTimeout(async () => {
+        try {
+          await apiPost('saveConfig', { config: state.db.config, syncVouchers: true });
+          setSyncStatus('ok', 'Tersinkron (' + formatClock() + ')');
+          await pullFromServer(true);
+        } catch (err) {
+          setSyncStatus('error', 'Gagal simpan config');
+          toast(err.message, 'err');
+        }
+      }, 650);
+    }
+
+    function renderColorsEditor(updateFocusSafe = true) {
+      const box = document.getElementById('colors-editor-list');
+      if (!updateFocusSafe && box.contains(document.activeElement)) return;
+      box.innerHTML = state.db.colors.map((c, idx) => `
+        <div class="color-row">
+          <input type="color" value="${escHtml(c.hex)}" onchange="updateColorField(${idx}, 'hex', this.value)" style="width:42px;height:36px;border:none;background:none;cursor:pointer;" />
+          <input type="text" class="input" value="${escHtml(c.hex)}" onchange="updateColorField(${idx}, 'hex', this.value)" style="padding:6px 8px;font-family:monospace;font-size:0.82rem;" />
+          <input type="text" class="input" value="${escHtml(c.name)}" onchange="updateColorField(${idx}, 'name', this.value)" placeholder="Nama warna" style="padding:6px 8px;" />
+          <button class="btn btn-sm btn-danger" onclick="removeCustomColor(${idx})" ${state.db.colors.length <= 1 ? 'disabled' : ''}>✕</button>
+        </div>
+      `).join('');
+    }
+
+    function addCustomColor() {
+      const nextNum = state.db.colors.length + 1;
+      const presets = ['#16A34A', '#F97316', '#9333EA', '#06B6D4', '#E11D48', '#84CC16'];
+      state.db.colors.push({
+        color_id: 'C' + Date.now().toString().slice(-4) + nextNum,
+        name: 'Warna ' + nextNum,
+        hex: presets[nextNum % presets.length],
+        sort_order: nextNum
+      });
+      renderColorsEditor(true);
+      renderUploadBgSelect();
+      renderEditorPalette();
+      queueColorsSave();
+    }
+
+    function updateColorField(idx, field, val) {
+      if (!state.db.colors[idx]) return;
+      state.db.colors[idx][field] = field === 'hex' ? normalizeHex(val) : val.trim();
+      renderColorsEditor(true);
+      renderPreviewPanel();
+      renderUploadBgSelect();
+      if (state.ui.adminTab === 'design') renderEditorAll();
+      queueColorsSave();
+    }
+
+    function removeCustomColor(idx) {
+      if (state.db.colors.length <= 1) return;
+      state.db.colors.splice(idx, 1);
+      renderColorsEditor(true);
+      renderPreviewPanel();
+      renderUploadBgSelect();
+      if (state.ui.adminTab === 'design') renderEditorAll();
+      queueColorsSave();
+    }
+
+    function queueColorsSave() {
+      state.ui.dirtyUntil = Date.now() + 2200;
+      clearTimeout(colorDebounce);
+      colorDebounce = setTimeout(async () => {
+        try {
+          await apiPost('saveColors', { colors: state.db.colors });
+          setSyncStatus('ok', 'Warna tersinkron (' + formatClock() + ')');
+          await pullFromServer(true);
+        } catch (err) {
+          setSyncStatus('error', 'Gagal simpan warna');
+          toast(err.message, 'err');
+        }
+      }, 500);
+    }
+
+    // =========================================================================
+    // TAB 2: DESAIN & FORMASI + UPLOAD BANYAK GAMBAR + PIXEL ART EDITOR
+    // =========================================================================
+    function renderUploadBgSelect() {
+      const sel = document.getElementById('upload-bg-color');
+      const prev = sel.value;
+      sel.innerHTML = state.db.colors.map(c =>
+        `<option value="${escHtml(c.color_id)}">${escHtml(c.name)} (${escHtml(c.hex)})</option>`
+      ).join('');
+      if (prev && state.db.colors.some(c => c.color_id === prev)) sel.value = prev;
+    }
+
+    function startNewFormationDraft(silent = false) {
+      const cfg = state.db.config;
+      const nextNum = state.db.formations.length + 1;
+      state.ui.editor = {
+        ...state.ui.editor,
+        formationId: null,
+        name: `Formasi ${nextNum}`,
+        rows: cfg.rows,
+        cols: cfg.cols,
+        grid: normalizeGrid([], cfg.rows, cfg.cols),
+        undo: [],
+        redo: []
+      };
+      if (!silent) {
+        renderEditorAll();
+        toast('Kanvas baru siap digambar. Klik "Simpan Formasi" setelah selesai.');
+      }
+    }
+
+    function loadFormationIntoEditor(fid, switchTab = true) {
+      const frm = state.db.formations.find(f => f.formation_id === fid);
+      if (!frm) return;
+      const cfg = state.db.config;
+      state.ui.editor.formationId = frm.formation_id;
+      state.ui.editor.name = frm.name;
+      state.ui.editor.rows = cfg.rows;
+      state.ui.editor.cols = cfg.cols;
+      state.ui.editor.grid = normalizeGrid(state.db.matrix[fid], cfg.rows, cfg.cols);
+      state.ui.editor.undo = [];
+      state.ui.editor.redo = [];
+      if (switchTab) {
+        switchAdminTab('design');
+        toast(`Mengedit "${frm.name}"`);
+      } else {
+        renderEditorAll();
+      }
+    }
+
+    function renderEditorAll() {
+      const ed = state.ui.editor;
+      const cfg = state.db.config;
+      if (ed.rows !== cfg.rows || ed.cols !== cfg.cols) {
+        ed.grid = normalizeGrid(ed.grid, cfg.rows, cfg.cols);
+        ed.rows = cfg.rows;
+        ed.cols = cfg.cols;
+      }
+      const nameInput = document.getElementById('editor-name');
+      if (document.activeElement !== nameInput) nameInput.value = ed.name;
+      document.getElementById('editor-mode-info').textContent = ed.formationId
+        ? `Mode Edit Formasi Tersimpan (ID: ${ed.formationId}) — perubahan otomatis terkirim ke Google Sheets.`
+        : `Mode Draft Baru — klik "Simpan Formasi" untuk menambahkannya ke Spreadsheet.`;
+      document.getElementById('editor-zoom-label').textContent = Math.round(ed.zoom * 100) + '%';
+      renderEditorPalette();
+      renderEditorGrid();
+    }
+
+    function renderEditorPalette() {
+      const box = document.getElementById('editor-palette');
+      box.innerHTML = state.db.colors.map(c => `
+        <button class="swatch-btn ${state.ui.editor.activeColorId === c.color_id ? 'active' : ''}" onclick="setEditorColor('${escHtml(c.color_id)}')">
+          <span class="swatch-dot" style="background:${c.hex};"></span>
+          <span>${escHtml(c.name)}</span>
+        </button>
+      `).join('');
+    }
+
+    function setEditorColor(cid) {
+      state.ui.editor.activeColorId = cid;
+      renderEditorPalette();
+    }
+
+    function setEditorTool(tool) {
+      state.ui.editor.tool = tool;
+      ['pencil', 'fill', 'eyedropper'].forEach(t => {
+        document.getElementById('tool-' + t).classList.toggle('btn-active', t === tool);
+      });
+    }
+
+    function toggleEditorTouchMode() {
+      state.ui.editor.drawMode = !state.ui.editor.drawMode;
+      const btn = document.getElementById('btn-touch-mode');
+      const vp = document.getElementById('editor-viewport');
+      btn.textContent = state.ui.editor.drawMode ? 'Sentuh: Gambar' : 'Sentuh: Geser Layar';
+      vp.classList.toggle('editor-no-scroll', state.ui.editor.drawMode);
+    }
+
+    function adjustEditorZoom(delta) {
+      state.ui.editor.zoom = Math.max(0.3, Math.min(2.8, state.ui.editor.zoom + delta));
+      document.getElementById('editor-zoom-label').textContent = Math.round(state.ui.editor.zoom * 100) + '%';
+      renderEditorGrid();
+    }
+
+    function pushEditorUndo() {
+      const ed = state.ui.editor;
+      ed.undo.push(ed.grid.map(r => r.slice()));
+      if (ed.undo.length > 30) ed.undo.shift();
+      ed.redo = [];
+    }
+
+    function editorUndo() {
+      const ed = state.ui.editor;
+      if (!ed.undo.length) return;
+      ed.redo.push(ed.grid.map(r => r.slice()));
+      ed.grid = ed.undo.pop();
+      renderEditorGrid();
+      if (ed.formationId) queueAutoSaveEditorFormation();
+    }
+
+    function editorRedo() {
+      const ed = state.ui.editor;
+      if (!ed.redo.length) return;
+      ed.undo.push(ed.grid.map(r => r.slice()));
+      ed.grid = ed.redo.pop();
+      renderEditorGrid();
+      if (ed.formationId) queueAutoSaveEditorFormation();
+    }
+
+    function editorFillAll() {
+      pushEditorUndo();
+      const ed = state.ui.editor;
+      for (let r = 0; r < ed.rows; r++) {
+        for (let c = 0; c < ed.cols; c++) ed.grid[r][c] = ed.activeColorId;
+      }
+      renderEditorGrid();
+      if (ed.formationId) queueAutoSaveEditorFormation();
+    }
+
+    function renderEditorGrid() {
+      const ed = state.ui.editor;
+      const { w, h } = getCellPixelSize(34, ed.zoom);
+      const wrap = document.getElementById('editor-grid-container');
+      let html = `<div class="mob-table-wrap"><div class="mob-grid-frame" id="editor-grid-el" style="grid-template-columns: 28px repeat(${ed.cols}, ${w}px); grid-template-rows: 22px repeat(${ed.rows}, ${h}px);">`;
+      html += `<div class="axis-hdr axis-corner"></div>`;
+      for (let c = 1; c <= ed.cols; c++) html += `<div class="axis-hdr axis-col">${colToAlpha(c)}</div>`;
+      for (let r = 0; r < ed.rows; r++) {
+        html += `<div class="axis-hdr axis-row">${r + 1}</div>`;
+        for (let c = 0; c < ed.cols; c++) {
+          const colObj = getColorObj(ed.grid[r][c]);
+          html += `<div class="mob-cell" data-r="${r}" data-c="${c}" style="width:${w}px;height:${h}px;background:${colObj.hex};" title="${r + 1}${colToAlpha(c + 1)}"></div>`;
+        }
+      }
+      html += `</div></div>`;
+      wrap.innerHTML = html;
+
+      const gridEl = document.getElementById('editor-grid-el');
+      gridEl.addEventListener('mousedown', onEditorPointerDown);
+      gridEl.addEventListener('mouseover', onEditorMouseMove);
+      gridEl.addEventListener('touchstart', onEditorTouchStart, { passive: false });
+      gridEl.addEventListener('touchmove', onEditorTouchMove, { passive: false });
+    }
+
+    window.addEventListener('mouseup', () => {
+      if (state.ui.editor.isDrawing) {
+        state.ui.editor.isDrawing = false;
+        if (state.ui.editor.formationId) queueAutoSaveEditorFormation();
+      }
+    });
+    window.addEventListener('touchend', () => {
+      if (state.ui.editor.isDrawing) {
+        state.ui.editor.isDrawing = false;
+        if (state.ui.editor.formationId) queueAutoSaveEditorFormation();
+      }
+    });
+
+    function getCellCoords(el) {
+      if (!el || !el.dataset || el.dataset.r === undefined) return null;
+      return { r: parseInt(el.dataset.r, 10), c: parseInt(el.dataset.c, 10), el };
+    }
+
+    function applyEditorActionAt(r, c, el) {
+      const ed = state.ui.editor;
+      if (ed.tool === 'eyedropper') {
+        ed.activeColorId = ed.grid[r][c];
+        renderEditorPalette();
+        setEditorTool('pencil');
+        return;
+      }
+      if (ed.tool === 'fill') {
+        floodFillEditor(r, c, ed.activeColorId);
+        renderEditorGrid();
+        return;
+      }
+      if (ed.grid[r][c] !== ed.activeColorId) {
+        ed.grid[r][c] = ed.activeColorId;
+        const colObj = getColorObj(ed.activeColorId);
+        if (el) el.style.background = colObj.hex;
+      }
+    }
+
+    function floodFillEditor(sr, sc, newColor) {
+      const ed = state.ui.editor;
+      const oldColor = ed.grid[sr][sc];
+      if (oldColor === newColor) return;
+      const stack = [[sr, sc]];
+      const visited = new Set();
+      while (stack.length) {
+        const [r, c] = stack.pop();
+        const key = r + ',' + c;
+        if (visited.has(key)) continue;
+        if (r < 0 || c < 0 || r >= ed.rows || c >= ed.cols) continue;
+        if (ed.grid[r][c] !== oldColor) continue;
+        visited.add(key);
+        ed.grid[r][c] = newColor;
+        stack.push([r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]);
+      }
+    }
+
+    function onEditorPointerDown(e) {
+      const pos = getCellCoords(e.target);
+      if (!pos) return;
+      e.preventDefault();
+      pushEditorUndo();
+      state.ui.editor.isDrawing = true;
+      state.ui.dirtyUntil = Date.now() + 2500;
+      applyEditorActionAt(pos.r, pos.c, pos.el);
+    }
+
+    function onEditorMouseMove(e) {
+      if (!state.ui.editor.isDrawing || state.ui.editor.tool !== 'pencil') return;
+      const pos = getCellCoords(e.target);
+      if (!pos) return;
+      applyEditorActionAt(pos.r, pos.c, pos.el);
+    }
+
+    function onEditorTouchStart(e) {
+      if (!state.ui.editor.drawMode) return;
+      const touch = e.touches[0];
+      const target = document.elementFromPoint(touch.clientX, touch.clientY);
+      const pos = getCellCoords(target);
+      if (!pos) return;
+      e.preventDefault();
+      pushEditorUndo();
+      state.ui.editor.isDrawing = true;
+      state.ui.dirtyUntil = Date.now() + 2500;
+      applyEditorActionAt(pos.r, pos.c, pos.el);
+    }
+
+    function onEditorTouchMove(e) {
+      if (!state.ui.editor.drawMode || !state.ui.editor.isDrawing || state.ui.editor.tool !== 'pencil') return;
+      e.preventDefault();
+      const touch = e.touches[0];
+      const target = document.elementFromPoint(touch.clientX, touch.clientY);
+      const pos = getCellCoords(target);
+      if (!pos) return;
+      applyEditorActionAt(pos.r, pos.c, pos.el);
+    }
+
+    function queueAutoSaveEditorFormation() {
+      state.ui.dirtyUntil = Date.now() + 2500;
+      clearTimeout(editorSaveDebounce);
+      editorSaveDebounce = setTimeout(() => {
+        saveCurrentEditorFormation(true);
+      }, 700);
+    }
+
+    async function saveCurrentEditorFormation(isAuto = false) {
+      const ed = state.ui.editor;
+      const name = document.getElementById('editor-name').value.trim() || ed.name || 'Formasi';
+      ed.name = name;
+      const fid = ed.formationId || ('F' + Date.now());
+      const btn = document.getElementById('btn-save-formation');
+      if (!isAuto) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+      try {
+        await apiPost('saveFormation', {
+          formation: { formation_id: fid, name, rows: ed.rows, cols: ed.cols },
+          grid: ed.grid
+        });
+        ed.formationId = fid;
+        state.ui.activeFormationId = fid;
+        setSyncStatus('ok', 'Formasi tersinkron (' + formatClock() + ')');
+        if (!isAuto) toast(`Formasi "${name}" disimpan ke Spreadsheet!`, 'ok');
+        await pullFromServer(true);
+      } catch (err) {
+        setSyncStatus('error', 'Gagal simpan formasi');
+        toast(err.message, 'err');
+      } finally {
+        if (!isAuto) { btn.disabled = false; btn.textContent = 'Simpan Formasi'; }
+      }
+    }
+
+    function nearestPaperColorId(r, g, b) {
+      let bestId = getDefaultColorId();
+      let bestDist = Infinity;
+      for (const c of state.db.colors) {
+        const [cr, cg, cb] = parseHexRgb(c.hex);
+        const rmean = (r + cr) / 2;
+        const dr = r - cr, dg = g - cg, db = b - cb;
+        const d = (2 + rmean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rmean) / 256) * db * db;
+        if (d < bestDist) { bestDist = d; bestId = c.color_id; }
+      }
+      return bestId;
+    }
+
+    async function handleMultiImageUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const statusEl = document.getElementById('upload-status');
+      const bgColorId = document.getElementById('upload-bg-color').value || getDefaultColorId();
+      const bgHex = getColorObj(bgColorId).hex;
+      const fitMode = document.getElementById('upload-fit-mode').value || 'contain';
+      const cfg = state.db.config;
+      const rows = cfg.rows, cols = cfg.cols;
+
+      const physW = cols * (Number(cfg.paper_width) || 21);
+      const physH = rows * (Number(cfg.paper_height) || 29.7);
+      const sampleW = Math.min(720, Math.max(cols * 8, 160));
+      const sampleH = Math.max(40, Math.round(sampleW * (physH / physW)));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = sampleW;
+      canvas.height = sampleH;
+      const ctx = canvas.getContext('2d');
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        statusEl.textContent = `Mengonversi & menyimpan gambar ${i + 1} / ${files.length}: ${file.name}...`;
+        try {
+          const img = await loadImageFromFile(file);
+          ctx.fillStyle = bgHex;
+          ctx.fillRect(0, 0, sampleW, sampleH);
+
+          const scaleX = sampleW / img.width;
+          const scaleY = sampleH / img.height;
+          const scale = fitMode === 'cover' ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
+          const drawW = img.width * scale;
+          const drawH = img.height * scale;
+          const offsetX = (sampleW - drawW) / 2;
+          const offsetY = (sampleH - drawH) / 2;
+          ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+
+          const imgData = ctx.getImageData(0, 0, sampleW, sampleH).data;
+          const grid = [];
+          const cellW = sampleW / cols;
+          const cellH = sampleH / rows;
+
+          for (let r = 0; r < rows; r++) {
+            const line = [];
+            const y0 = Math.floor(r * cellH);
+            const y1 = Math.max(y0 + 1, Math.floor((r + 1) * cellH));
+            for (let c = 0; c < cols; c++) {
+              const x0 = Math.floor(c * cellW);
+              const x1 = Math.max(x0 + 1, Math.floor((c + 1) * cellW));
+              let sr = 0, sg = 0, sb = 0, cnt = 0;
+              for (let y = y0; y < y1; y++) {
+                for (let x = x0; x < x1; x++) {
+                  const idx = (y * sampleW + x) * 4;
+                  sr += imgData[idx]; sg += imgData[idx + 1]; sb += imgData[idx + 2]; cnt++;
+                }
+              }
+              line.push(nearestPaperColorId(sr / cnt, sg / cnt, sb / cnt));
+            }
+            grid.push(line);
+          }
+
+          const cleanName = file.name.replace(/\.[^.]+$/, '') || `Gambar ${i + 1}`;
+          const fid = 'F' + Date.now() + '_' + i;
+          await apiPost('saveFormation', {
+            formation: { formation_id: fid, name: cleanName, rows, cols },
+            grid
+          });
+          state.ui.activeFormationId = fid;
+        } catch (err) {
+          toast(`Gagal proses ${file.name}: ${err.message}`, 'err');
+        }
+      }
+
+      e.target.value = '';
+      statusEl.textContent = `Selesai! ${files.length} gambar berhasil dikonversi & disinkronkan ke Spreadsheet.`;
+      toast(`${files.length} formasi dari gambar berhasil disimpan!`, 'ok');
+      await pullFromServer(true);
+    }
+
+    function loadImageFromFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('File bukan gambar valid'));
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => reject(new Error('Gagal membaca file'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderSavedFormations() {
+      const frms = state.db.formations;
+      document.getElementById('saved-count-badge').textContent = `${frms.length} Formasi`;
+      const list = document.getElementById('saved-formations-list');
+      if (!frms.length) {
+        list.innerHTML = `<p class="muted">Belum ada formasi tersimpan.</p>`;
+        return;
+      }
+      const cfg = state.db.config;
+      const pw = Math.max(0.1, Number(cfg.paper_width) || 21);
+      const ph = Math.max(0.1, Number(cfg.paper_height) || 29.7);
+
+      list.innerHTML = frms.map((f, idx) => {
+        const grid = normalizeGrid(state.db.matrix[f.formation_id], cfg.rows, cfg.cols);
+        const aspect = (cfg.cols * pw) / (cfg.rows * ph);
+        const tw = Math.min(200, Math.round(aspect >= 1 ? 190 : 96 * aspect));
+        const th = Math.min(98, Math.round(aspect >= 1 ? 190 / aspect : 96));
+        let mini = `<div style="display:grid;width:${tw}px;height:${th}px;grid-template-columns:repeat(${cfg.cols},1fr);gap:1px;background:#cbd5e1;border:1px solid #94a3b8;">`;
+        for (let r = 0; r < cfg.rows; r++) {
+          for (let c = 0; c < cfg.cols; c++) {
+            mini += `<div style="background:${getColorObj(grid[r][c]).hex};"></div>`;
+          }
+        }
+        mini += `</div>`;
+
+        return `
+          <div class="saved-item">
+            <div class="saved-thumb">${mini}</div>
+            <div style="font-weight:700;font-size:0.9rem;">${idx + 1}. ${escHtml(f.name)}</div>
+            <div class="muted">${cfg.rows}×${cfg.cols} • ID: ${escHtml(f.formation_id)}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;">
+              <button class="btn btn-sm" onclick="selectPreviewFormation('${escHtml(f.formation_id)}')">Lihat</button>
+              <button class="btn btn-sm btn-primary" onclick="loadFormationIntoEditor('${escHtml(f.formation_id)}', true)">Edit</button>
+              <button class="btn btn-sm" onclick="moveFormation(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>↑</button>
+              <button class="btn btn-sm" onclick="moveFormation(${idx}, 1)" ${idx === frms.length - 1 ? 'disabled' : ''}>↓</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteFormation('${escHtml(f.formation_id)}','${escHtml(f.name)}')">Hapus</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function moveFormation(idx, delta) {
+      const frms = state.db.formations.slice();
+      const target = idx + delta;
+      if (target < 0 || target >= frms.length) return;
+      [frms[idx], frms[target]] = [frms[target], frms[idx]];
+      try {
+        await apiPost('reorderFormations', { orderIds: frms.map(f => f.formation_id) });
+        await pullFromServer(true);
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    }
+
+    async function deleteFormation(fid, name) {
+      if (!confirm(`Hapus formasi "${name}" dari Spreadsheet?`)) return;
+      try {
+        await apiPost('deleteFormation', { formation_id: fid });
+        if (state.ui.editor.formationId === fid) state.ui.editor.formationId = null;
+        toast(`Formasi "${name}" dihapus.`);
+        await pullFromServer(true);
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    }
+
+    // =========================================================================
+    // TAB 3: VOUCHER, PENCARIAN, PRATINJAU TUNGGAL, CETAK & PDF
+    // =========================================================================
+    function getFilteredVouchers() {
+      const q = state.ui.voucherSearch.trim().toUpperCase();
+      if (!q) return state.db.vouchers;
+      return state.db.vouchers.filter(v =>
+        v.coord.toUpperCase().includes(q) ||
+        v.voucher_code.toUpperCase().includes(q) ||
+        v.participant_id.toUpperCase().includes(q) ||
+        v.participant_name.toUpperCase().includes(q)
+      );
+    }
+
+    function onVoucherSearch() {
+      state.ui.voucherSearch = document.getElementById('voucher-search-input').value;
+      state.ui.voucherPage = 1;
+      const filtered = getFilteredVouchers();
+      if (filtered.length) state.ui.selectedVoucherCoord = filtered[0].coord;
+      renderVouchersSection();
+      renderPreviewPanel();
+    }
+
+    function changeVoucherPage(delta) {
+      state.ui.voucherPage += delta;
+      renderVouchersSection();
+    }
+
+    function selectVoucherCoord(coord) {
+      state.ui.selectedVoucherCoord = coord;
+      renderSingleVoucherPreview();
+      renderVouchersTable();
+      renderPreviewPanel();
+    }
+
+    function renderVouchersSection() {
+      renderSingleVoucherPreview();
+      renderVouchersTable();
+    }
+
+    function renderVouchersTable() {
+      const filtered = getFilteredVouchers();
+      document.getElementById('voucher-count-badge').textContent = `${filtered.length} Peserta`;
+      const size = state.ui.voucherPageSize;
+      const maxPage = Math.max(1, Math.ceil(filtered.length / size));
+      state.ui.voucherPage = Math.max(1, Math.min(maxPage, state.ui.voucherPage));
+      const start = (state.ui.voucherPage - 1) * size;
+      const slice = filtered.slice(start, start + size);
+
+      document.getElementById('vpage-label').textContent = `Hal ${state.ui.voucherPage} / ${maxPage}`;
+      document.getElementById('btn-vpage-prev').disabled = state.ui.voucherPage <= 1;
+      document.getElementById('btn-vpage-next').disabled = state.ui.voucherPage >= maxPage;
+
+      const tb = document.getElementById('vouchers-table-body');
+      if (tb.contains(document.activeElement)) return;
+      tb.innerHTML = slice.map(v => `
+        <tr class="${v.coord === state.ui.selectedVoucherCoord ? 'row-active' : ''}" onclick="selectVoucherCoord('${escHtml(v.coord)}')" style="cursor:pointer;">
+          <td><strong>${escHtml(v.coord)}</strong><br/><span class="muted">B${v.row_num}•K${escHtml(v.col_label)}</span></td>
+          <td><input class="input" style="padding:4px 6px;min-width:95px;" value="${escHtml(v.voucher_code)}" onclick="event.stopPropagation()" onchange="updateVoucherField('${escHtml(v.coord)}','voucher_code',this.value)" /></td>
+          <td><input class="input" style="padding:4px 6px;min-width:75px;" value="${escHtml(v.participant_id)}" onclick="event.stopPropagation()" onchange="updateVoucherField('${escHtml(v.coord)}','participant_id',this.value)" /></td>
+          <td><input class="input" style="padding:4px 6px;min-width:120px;" value="${escHtml(v.participant_name)}" onclick="event.stopPropagation()" onchange="updateVoucherField('${escHtml(v.coord)}','participant_name',this.value)" /></td>
+          <td>
+            <select class="select" style="padding:4px 6px;min-width:95px;" onclick="event.stopPropagation()" onchange="updateVoucherField('${escHtml(v.coord)}','status',this.value)">
+              <option ${v.status === 'Aktif' ? 'selected' : ''}>Aktif</option>
+              <option ${v.status === 'Hadir' ? 'selected' : ''}>Hadir</option>
+              <option ${v.status === 'Cadangan' ? 'selected' : ''}>Cadangan</option>
+            </select>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="5" style="text-align:center;color:var(--muted);">Tidak ada voucher yang cocok.</td></tr>`;
+    }
+
+    async function updateVoucherField(coord, field, value) {
+      const v = state.db.vouchers.find(x => x.coord === coord);
+      if (!v) return;
+      v[field] = value.trim();
+      state.ui.dirtyUntil = Date.now() + 2000;
+      renderSingleVoucherPreview();
+      try {
+        await apiPost('saveVoucher', { voucher: v });
+        setSyncStatus('ok', 'Voucher tersinkron (' + formatClock() + ')');
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    }
+
+    async function regenerateAllVouchers() {
+      if (!confirm('Sinkron ulang daftar voucher agar sesuai dengan jumlah Baris × Kolom terbaru? (Data peserta yang koordinatnya sama tetap dipertahankan.)')) return;
+      try {
+        await apiPost('regenerateVouchers', {
+          rows: state.db.config.rows,
+          cols: state.db.config.cols,
+          participants: state.db.config.participants
+        });
+        toast('Daftar voucher berhasil disinkronkan!', 'ok');
+        await pullFromServer(true);
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    }
+
+    function buildVoucherCardHtml(v, qrContainerId) {
+      const cfg = state.db.config;
+      const frms = state.db.formations;
+      const seqHtml = frms.map((f, idx) => {
+        const grid = normalizeGrid(state.db.matrix[f.formation_id], cfg.rows, cfg.cols);
+        const colIdx = v.coord.replace(/[0-9]/g, '');
+        let cNum = 0;
+        for (let i = 0; i < colIdx.length; i++) cNum = cNum * 26 + (colIdx.charCodeAt(i) - 64);
+        const cid = (grid[v.row_num - 1] && grid[v.row_num - 1][cNum - 1]) || getDefaultColorId();
+        const colObj = getColorObj(cid);
+        const fg = getContrastColor(colObj.hex);
+        return `
+          <div class="vc-seq-item">
+            <div class="vc-seq-swatch" style="background:${colObj.hex};color:${fg};">${escHtml(colObj.name)}</div>
+            <div class="vc-seq-label">
+              <strong>F${idx + 1}: ${escHtml(f.name)}</strong>
+              <div class="muted" style="font-size:0.7rem;">${escHtml(colObj.hex)}</div>
+            </div>
+          </div>
+        `;
+      }).join('') || `<p class="muted">Belum ada formasi.</p>`;
+
+      // Mini Position Map
+      const pw = Math.max(0.1, Number(cfg.paper_width) || 21);
+      const ph = Math.max(0.1, Number(cfg.paper_height) || 29.7);
+      const mapMaxW = 320;
+      const cellW = Math.max(4, Math.min(18, mapMaxW / Math.max(1, cfg.cols)));
+      const cellH = Math.max(4, cellW * (ph / pw));
+      const baseFrm = frms[0] ? normalizeGrid(state.db.matrix[frms[0].formation_id], cfg.rows, cfg.cols) : [];
+
+      let mapHtml = `<div style="display:grid;grid-template-columns:repeat(${cfg.cols},${cellW}px);gap:1px;background:#cbd5e1;padding:2px;border-radius:4px;">`;
+      for (let r = 1; r <= cfg.rows; r++) {
+        for (let c = 1; c <= cfg.cols; c++) {
+          const coord = r + colToAlpha(c);
+          const isMe = coord === v.coord;
+          const hex = baseFrm[r - 1] ? getColorObj(baseFrm[r - 1][c - 1]).hex : '#e2e8f0';
+          mapHtml += `<div style="width:${cellW}px;height:${cellH}px;background:${isMe ? '#f59e0b' : hex};opacity:${isMe ? '1' : '0.45'};outline:${isMe ? '2px solid #0f172a' : 'none'};z-index:${isMe ? '2' : '1'};"></div>`;
+        }
+      }
+      mapHtml += `</div>`;
+
+      return `
+        <div class="voucher-card">
+          <div class="vc-head">
+            <div>
+              <div style="font-size:0.95rem;font-weight:800;">${escHtml(cfg.app_title)}</div>
+              <div style="font-size:0.75rem;color:#cbd5e1;">Voucher Posisi • Kertas ${cfg.paper_width}×${cfg.paper_height} ${cfg.paper_unit}</div>
+            </div>
+            <div class="vc-coord-badge">${escHtml(v.coord)}</div>
+          </div>
+          <div class="vc-body">
+            <div class="vc-info-grid">
+              <div class="vc-meta">
+                <div><span>Kode Voucher</span><strong>${escHtml(v.voucher_code)}</strong></div>
+                <div><span>ID Peserta</span><strong>${escHtml(v.participant_id || '-')}</strong></div>
+                <div><span>Baris (Angka)</span><strong>Baris ${v.row_num}</strong></div>
+                <div><span>Kolom (Alfabet)</span><strong>Kolom ${escHtml(v.col_label)}</strong></div>
+                <div><span>Nama Peserta</span><strong>${escHtml(v.participant_name || '-')}</strong></div>
+                <div><span>Status</span><strong>${escHtml(v.status || 'Aktif')}</strong></div>
+              </div>
+              <div class="vc-qr-box" id="${qrContainerId}"></div>
+            </div>
+            <div>
+              <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Urutan Warna Kertas Setiap Formasi</div>
+              <div class="vc-seq-grid">${seqHtml}</div>
+            </div>
+            <div>
+              <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Posisi Anda di Dalam Formasi (${escHtml(v.coord)})</div>
+              <div class="vc-minimap">${mapHtml}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderQrInto(elId, text, size = 76) {
+      const box = document.getElementById(elId);
+      if (!box) return;
+      box.innerHTML = '';
+      if (typeof QRCode === 'undefined') {
+        box.innerHTML = `<span style="font-size:10px;text-align:center;font-weight:700;">${escHtml(text)}</span>`;
+        return;
+      }
+      new QRCode(box, { text, width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
+    }
+
+    function renderSingleVoucherPreview() {
+      const wrap = document.getElementById('single-voucher-preview');
+      const v = state.db.vouchers.find(x => x.coord === state.ui.selectedVoucherCoord) || state.db.vouchers[0];
+      if (!v) {
+        wrap.innerHTML = `<p class="muted">Belum ada data voucher.</p>`;
+        document.getElementById('vc-selected-badge').textContent = '-';
+        return;
+      }
+      state.ui.selectedVoucherCoord = v.coord;
+      document.getElementById('vc-selected-badge').textContent = v.coord;
+      wrap.innerHTML = buildVoucherCardHtml(v, 'admin-single-qr');
+      renderQrInto('admin-single-qr', v.voucher_code, 76);
+    }
+
+    function onPrintPaperChange() {
+      state.ui.printPaper = document.getElementById('print-paper-size').value;
+      document.getElementById('custom-paper-fields').classList.toggle('hidden', state.ui.printPaper !== 'CUSTOM');
+    }
+
+    // Cetak Langsung (A4 / F4 / Custom • Tunggal / Sekaligus)
+    function printVouchers(mode) {
+      const paper = getPaperSizeMM();
+      const perPage = mode === 'single' ? 1 : (state.ui.printPerPage || 1);
+      const targets = mode === 'single'
+        ? state.db.vouchers.filter(v => v.coord === state.ui.selectedVoucherCoord)
+        : getFilteredVouchers();
+      if (!targets.length) { toast('Tidak ada voucher untuk dicetak.', 'err'); return; }
+
+      document.getElementById('dynamic-print-style').textContent =
+        `@media print { @page { size: ${paper.w}mm ${paper.h}mm; margin: 6mm; } }`;
+
+      const area = document.getElementById('print-area');
+      let html = '';
+      const qrTasks = [];
+      for (let i = 0; i < targets.length; i += perPage) {
+        const chunk = targets.slice(i, i + perPage);
+        html += `<div class="print-page per-${perPage}">`;
+        chunk.forEach((v, j) => {
+          const qrId = `pqr-${i + j}`;
+          html += buildVoucherCardHtml(v, qrId);
+          qrTasks.push({ id: qrId, code: v.voucher_code });
+        });
+        html += `</div>`;
+      }
+      area.innerHTML = html;
+      qrTasks.forEach(t => renderQrInto(t.id, t.code, perPage === 4 ? 50 : 72));
+      setTimeout(() => window.print(), 300);
+    }
+
+    // Export PDF Vektor dengan jsPDF (A4 / F4 / Custom • Tunggal / Sekaligus)
+    async function makeQrDataUrl(text) {
+      return new Promise(resolve => {
+        if (typeof QRCode === 'undefined') return resolve(null);
+        const div = document.createElement('div');
+        div.style.position = 'fixed';
+        div.style.left = '-9999px';
+        document.body.appendChild(div);
+        new QRCode(div, { text, width: 140, height: 140, correctLevel: QRCode.CorrectLevel.M });
+        setTimeout(() => {
+          const canvas = div.querySelector('canvas');
+          const url = canvas ? canvas.toDataURL('image/png') : null;
+          div.remove();
+          resolve(url);
+        }, 25);
+      });
+    }
+
+    async function exportVouchersPDF(mode) {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        toast('Library jsPDF gagal dimuat. Pastikan koneksi internet aktif.', 'err');
+        return;
+      }
+      const paper = getPaperSizeMM();
+      const perPage = mode === 'single' ? 1 : (state.ui.printPerPage || 1);
+      const targets = mode === 'single'
+        ? state.db.vouchers.filter(v => v.coord === state.ui.selectedVoucherCoord)
+        : getFilteredVouchers();
+      if (!targets.length) { toast('Tidak ada voucher untuk diekspor.', 'err'); return; }
+
+      const prog = document.getElementById('pdf-progress-text');
+      const btn = document.getElementById('btn-pdf-batch');
+      btn.disabled = true;
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({
+          orientation: paper.w > paper.h ? 'landscape' : 'portrait',
+          unit: 'mm',
+          format: [paper.w, paper.h]
+        });
+
+        const margin = 8;
+        const gap = 5;
+        const colsLayout = perPage === 4 ? 2 : 1;
+        const rowsLayout = perPage === 1 ? 1 : 2;
+        const cardW = (paper.w - margin * 2 - gap * (colsLayout - 1)) / colsLayout;
+        const cardH = (paper.h - margin * 2 - gap * (rowsLayout - 1)) / rowsLayout;
+
+        for (let i = 0; i < targets.length; i++) {
+          const v = targets[i];
+          const slot = i % perPage;
+          if (i > 0 && slot === 0) doc.addPage([paper.w, paper.h], paper.w > paper.h ? 'landscape' : 'portrait');
+          const cx = margin + (slot % colsLayout) * (cardW + gap);
+          const cy = margin + Math.floor(slot / colsLayout) * (cardH + gap);
+
+          const qrUrl = await makeQrDataUrl(v.voucher_code);
+          drawVoucherCardPDF(doc, v, cx, cy, cardW, cardH, qrUrl, perPage);
+
+          if (i % 5 === 0 || i === targets.length - 1) {
+            prog.textContent = `Membuat PDF (${paper.label} ${paper.w}×${paper.h} mm): ${i + 1} / ${targets.length} voucher...`;
+            await new Promise(r => setTimeout(r, 0));
+          }
+        }
+
+        const fname = mode === 'single'
+          ? `Voucher-${targets[0].coord}-${paper.label}.pdf`
+          : `Voucher-PaperMob-Semua-${paper.label}.pdf`;
+        doc.save(fname);
+        prog.textContent = `Selesai! File "${fname}" berhasil diunduh.`;
+        toast(`PDF berhasil dibuat (${targets.length} voucher)!`, 'ok');
+      } catch (err) {
+        toast('Gagal ekspor PDF: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function drawVoucherCardPDF(doc, v, x, y, w, h, qrUrl, perPage) {
+      const cfg = state.db.config;
+      const frms = state.db.formations;
+      const compact = perPage >= 4;
+      const pad = compact ? 3.5 : 5;
+
+      // Card outline
+      doc.setDrawColor(15, 23, 42);
+      doc.setLineWidth(0.5);
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(x, y, w, h, 2.5, 2.5, 'FD');
+
+      // Header bar
+      const headH = compact ? 12 : 17;
+      doc.setFillColor(15, 23, 42);
+      doc.rect(x, y, w, headH, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(compact ? 9 : 13);
+      doc.text(cfg.app_title, x + pad, y + (compact ? 5.5 : 7.5));
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(compact ? 6.5 : 8.5);
+      doc.setTextColor(203, 213, 225);
+      doc.text(`Kertas: ${cfg.paper_width}×${cfg.paper_height} ${cfg.paper_unit}`, x + pad, y + (compact ? 9.5 : 13));
+
+      // Coordinate pill
+      const badgeW = compact ? 18 : 26;
+      const badgeH = headH - 4;
+      doc.setFillColor(245, 158, 11);
+      doc.roundedRect(x + w - pad - badgeW, y + 2, badgeW, badgeH, 1.8, 1.8, 'F');
+      doc.setTextColor(15, 23, 42);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(compact ? 11 : 16);
+      doc.text(v.coord, x + w - pad - badgeW / 2, y + 2 + badgeH * 0.68, { align: 'center' });
+
+      // Info + QR
+      let curY = y + headH + (compact ? 4 : 6);
+      const qrSize = compact ? 18 : 26;
+      if (qrUrl) {
+        doc.setDrawColor(203, 213, 225);
+        doc.rect(x + w - pad - qrSize, curY - 1, qrSize, qrSize);
+        doc.addImage(qrUrl, 'PNG', x + w - pad - qrSize + 1, curY, qrSize - 2, qrSize - 2);
+      }
+
+      doc.setTextColor(100, 116, 139);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(compact ? 6.2 : 7.5);
+      const lh = compact ? 4.4 : 5.8;
+      const fields = [
+        `Kode Voucher: ${v.voucher_code}`,
+        `ID Peserta: ${v.participant_id || '-'}`,
+        `Posisi: Baris ${v.row_num} (Angka) • Kolom ${v.col_label} (Alfabet)`,
+        `Nama: ${v.participant_name || '-'}`,
+        `Status: ${v.status || 'Aktif'}`
+      ];
+      doc.setTextColor(15, 23, 42);
+      fields.forEach((line, idx) => {
+        doc.setFont('helvetica', idx === 0 ? 'bold' : 'normal');
+        doc.setFontSize(compact ? 6.8 : 9);
+        doc.text(line, x + pad, curY + idx * lh + 2.5, { maxWidth: w - pad * 3 - qrSize });
+      });
+
+      curY += Math.max(qrSize + 3, fields.length * lh + 4);
+
+      // Formation colors sequence
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(compact ? 6.5 : 8);
+      doc.setTextColor(100, 116, 139);
+      doc.text('URUTAN WARNA KERTAS SETIAP FORMASI', x + pad, curY);
+      curY += compact ? 2 : 3;
+
+      const seqCols = Math.min(4, Math.max(2, frms.length));
+      const swGap = 2.5;
+      const swW = (w - pad * 2 - swGap * (seqCols - 1)) / seqCols;
+      const swH = compact ? 10.5 : 15;
+      const colStr = v.coord.replace(/[0-9]/g, '');
+      let cNum = 0;
+      for (let k = 0; k < colStr.length; k++) cNum = cNum * 26 + (colStr.charCodeAt(k) - 64);
+
+      const maxSeqShow = Math.min(frms.length, compact ? 8 : 12);
+      for (let fi = 0; fi < maxSeqShow; fi++) {
+        const f = frms[fi];
+        const fc = fi % seqCols;
+        const fr = Math.floor(fi / seqCols);
+        const sx = x + pad + fc * (swW + swGap);
+        const sy = curY + fr * (swH + 2);
+        const grid = normalizeGrid(state.db.matrix[f.formation_id], cfg.rows, cfg.cols);
+        const cid = (grid[v.row_num - 1] && grid[v.row_num - 1][cNum - 1]) || getDefaultColorId();
+        const colObj = getColorObj(cid);
+        const [rr, gg, bb] = parseHexRgb(colObj.hex);
+        const fgHex = getContrastColor(colObj.hex);
+        const [frg, fgg, fbg] = parseHexRgb(fgHex);
+
+        doc.setFillColor(rr, gg, bb);
+        doc.setDrawColor(100, 116, 139);
+        doc.setLineWidth(0.25);
+        doc.roundedRect(sx, sy, swW, swH * 0.62, 1, 1, 'FD');
+
+        doc.setTextColor(frg, fgg, fbg);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(compact ? 5.8 : 7.5);
+        doc.text(colObj.name, sx + swW / 2, sy + swH * 0.41, { align: 'center', maxWidth: swW - 2 });
+
+        doc.setTextColor(15, 23, 42);
+        doc.setFontSize(compact ? 5.2 : 6.6);
+        doc.text(`F${fi + 1}: ${f.name}`.slice(0, 18), sx + 1, sy + swH * 0.9, { maxWidth: swW - 2 });
+      }
+      const seqRowsUsed = Math.ceil(maxSeqShow / seqCols);
+      curY += Math.max(1, seqRowsUsed) * (swH + 2) + (compact ? 2 : 4);
+
+      // Mini position map
+      const mapAvailH = (y + h - pad - 3) - curY - 4;
+      if (mapAvailH >= 14) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(compact ? 6 : 7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text(`POSISI DI DALAM FORMASI (${v.coord})`, x + pad, curY);
+        curY += 2.5;
+
+        const pw = Math.max(0.1, Number(cfg.paper_width) || 21);
+        const ph = Math.max(0.1, Number(cfg.paper_height) || 29.7);
+        const physAspect = (cfg.cols * pw) / (cfg.rows * ph);
+        const maxMapW = w - pad * 2;
+        let mapW = maxMapW;
+        let mapH = mapW / physAspect;
+        if (mapH > mapAvailH) { mapH = mapAvailH; mapW = mapH * physAspect; }
+        const mx = x + (w - mapW) / 2;
+        const my = curY;
+        const cw = mapW / cfg.cols;
+        const ch = mapH / cfg.rows;
+        const baseFrm = frms[0] ? normalizeGrid(state.db.matrix[frms[0].formation_id], cfg.rows, cfg.cols) : [];
+
+        doc.setFillColor(241, 245, 249);
+        doc.setDrawColor(148, 163, 184);
+        doc.rect(mx, my, mapW, mapH, 'FD');
+        for (let r = 1; r <= cfg.rows; r++) {
+          for (let c = 1; c <= cfg.cols; c++) {
+            const coord = r + colToAlpha(c);
+            const hex = baseFrm[r - 1] ? getColorObj(baseFrm[r - 1][c - 1]).hex : '#FFFFFF';
+            const [rr, gg, bb] = parseHexRgb(hex);
+            doc.setFillColor(rr, gg, bb);
+            doc.setDrawColor(203, 213, 225);
+            doc.setLineWidth(0.1);
+            doc.rect(mx + (c - 1) * cw, my + (r - 1) * ch, cw, ch, 'FD');
+            if (coord === v.coord) {
+              doc.setFillColor(245, 158, 11);
+              doc.setDrawColor(15, 23, 42);
+              doc.setLineWidth(0.5);
+              doc.rect(mx + (c - 1) * cw, my + (r - 1) * ch, cw, ch, 'FD');
+            }
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // TAMPILAN PESERTA
+    // =========================================================================
+    function renderParticipantView() {
+      const v = state.auth.voucher;
+      if (!v) return;
+      const cfg = state.db.config;
+      const frms = state.db.formations;
+      if (frms.length && !frms.some(f => f.formation_id === state.ui.partFormationId)) {
+        state.ui.partFormationId = frms[0].formation_id;
+      }
+
+      const cardBox = document.getElementById('participant-voucher-card');
+      cardBox.innerHTML = buildVoucherCardHtml(v, 'part-qr-box');
+      renderQrInto('part-qr-box', v.voucher_code, 76);
+
+      document.getElementById('participant-formation-chips').innerHTML = frms.map((f, i) =>
+        `<button class="chip ${f.formation_id === state.ui.partFormationId ? 'active' : ''}" onclick="selectParticipantFormation('${escHtml(f.formation_id)}')">${i + 1}. ${escHtml(f.name)}</button>`
+      ).join('') || `<span class="muted">Belum ada formasi dari admin.</span>`;
+
+      document.getElementById('part-zoom-label').textContent = Math.round(state.ui.partZoom * 100) + '%';
+      const grid = normalizeGrid(state.db.matrix[state.ui.partFormationId], cfg.rows, cfg.cols);
+      const { w, h } = getCellPixelSize(34, state.ui.partZoom);
+      const showCoords = w >= 22;
+
+      let html = `<div class="mob-table-wrap"><div class="mob-grid-frame" style="grid-template-columns: 28px repeat(${cfg.cols}, ${w}px); grid-template-rows: 22px repeat(${cfg.rows}, ${h}px);">`;
+      html += `<div class="axis-hdr axis-corner"></div>`;
+      for (let c = 1; c <= cfg.cols; c++) html += `<div class="axis-hdr axis-col">${colToAlpha(c)}</div>`;
+      for (let r = 0; r < cfg.rows; r++) {
+        html += `<div class="axis-hdr axis-row">${r + 1}</div>`;
+        for (let c = 0; c < cfg.cols; c++) {
+          const coord = (r + 1) + colToAlpha(c + 1);
+          const colObj = getColorObj(grid[r][c]);
+          const fg = getContrastColor(colObj.hex);
+          const isMe = coord === v.coord;
+          const fs = Math.max(8, Math.min(12, Math.floor(w * 0.3)));
+          html += `<div class="mob-cell ${isMe ? 'seat-highlight' : ''}" style="width:${w}px;height:${h}px;background:${colObj.hex};color:${fg};font-size:${fs}px;" title="${coord} • ${escHtml(colObj.name)}">${isMe ? coord : (showCoords ? coord : '')}</div>`;
+        }
+      }
+      html += `</div></div>`;
+      document.getElementById('participant-grid-container').innerHTML = html;
+      document.getElementById('participant-pos-info').textContent =
+        `Posisi Anda ditandai bingkai kuning berkedip di koordinat ${v.coord} (Baris ${v.row_num}, Kolom ${v.col_label}). Data otomatis diperbarui setiap 4 detik.`;
+    }
+
+    function selectParticipantFormation(fid) {
+      state.ui.partFormationId = fid;
+      renderParticipantView();
+    }
+
+    function adjustPartZoom(delta) {
+      state.ui.partZoom = Math.max(0.2, Math.min(3, state.ui.partZoom + delta));
+      renderParticipantView();
+    }
+
+    function fitParticipantZoom() {
+      const vp = document.getElementById('participant-viewport');
+      const availW = Math.max(180, vp.clientWidth - 76);
+      const targetCellW = availW / Math.max(1, state.db.config.cols) - 2;
+      state.ui.partZoom = Math.max(0.25, Math.min(1.8, targetCellW / 34));
+      renderParticipantView();
+    }
+
+    // =========================================================================
+    // INIT APLIKASI
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!isConfigured()) {
+        document.getElementById('config-banner').classList.remove('hidden');
+        setSyncStatus('error', 'URL belum ditanam');
+      } else {
+        startPolling();
+      }
+      window.addEventListener('resize', () => {
+        if (state.auth.role === 'admin') renderPreviewPanel();
+        if (state.auth.role === 'participant') renderParticipantView();
+      });
+    });
+  </script>
+</body>
+</html>
